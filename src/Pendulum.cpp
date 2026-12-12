@@ -1,30 +1,36 @@
 #include "Pendulum.hpp"
 #include <cmath>
+#include <stdexcept>
 
 DoublePendulum::DoublePendulum(double m1_, double m2_, double L1_, double L2_, double theta1_, double theta2_, double _c1, double _c2)
-    : m1(m1_), m2(m2_), L1(L1_), L2(L2_), theta1(theta1_), theta2(theta2_), c1(_c1), c2(_c2),
-      omega1(0.0), omega2(0.0), g(9.81) {}
+    : m1(m1_), m2(m2_), L1(L1_), L2(L2_), g(9.81),
+      theta1(theta1_), theta2(theta2_), c1(_c1), c2(_c2), omega1(0.0), omega2(0.0)
+{
+    if (!std::isfinite(m1) || !std::isfinite(m2) || m1 <= 0.0 || m2 <= 0.0 ||
+        !std::isfinite(L1) || !std::isfinite(L2) || L1 <= 0.0 || L2 <= 0.0 ||
+        !std::isfinite(theta1) || !std::isfinite(theta2) ||
+        !std::isfinite(c1) || !std::isfinite(c2) || c1 < 0.0 || c2 < 0.0)
+    {
+        throw std::invalid_argument("Masses and lengths must be positive; angles and damping must be finite and damping nonnegative.");
+    }
+}
 
 void DoublePendulum::computeAcceleration(double t1, double t2, double w1, double w2,
                                          double &a1, double &a2) const
 {
     double delta = t1 - t2;
+    double sinDelta = std::sin(delta);
     double M11 = (m1 + m2) * L1 * L1;
     double M12 = m2 * L1 * L2 * std::cos(delta); // M12 = M21
     double M22 = m2 * L2 * L2;
     double G1 = (m1 + m2) * g * L1 * std::sin(t1);
     double G2 = m2 * g * L2 * std::sin(t2);
-    double Q1 = m2 * L1 * L2 * std::sin(delta) * w2 * w2;
-    double Q2 = -m2 * L1 * L2 * std::sin(delta) * w1 * w1;
+    double Q1 = m2 * L1 * L2 * sinDelta * w2 * w2;
+    double Q2 = -m2 * L1 * L2 * sinDelta * w1 * w1;
     double D1 = (c1 + c2) * w1 - c2 * w2;
     double D2 = c2 * w2 - c2 * w1;
-    double denom = M11 * M22 - M12 * M12;
-
-    // Avoid singular matrix
-    double epsilon = 1e-10;
-    if (std::abs(denom) < epsilon) {
-        denom = (denom < 0 ?  - epsilon : epsilon);
-    }
+    // This equivalent form avoids cancellation in M11 * M22 - M12 * M12.
+    double denom = m2 * L1 * L1 * L2 * L2 * (m1 + m2 * sinDelta * sinDelta);
 
     a1 = (M12 * (Q2 + G2 + D2) - M22 * (Q1 + G1 + D1)) / denom;
     a2 = (M12 * (Q1 + G1 + D1) - M11 * (Q2 + G2 + D2)) / denom;
@@ -32,6 +38,11 @@ void DoublePendulum::computeAcceleration(double t1, double t2, double w1, double
 
 void DoublePendulum::step(double dt)
 {
+    if (!std::isfinite(dt) || dt <= 0.0)
+    {
+        throw std::invalid_argument("Time step must be positive and finite.");
+    }
+
     double a1, a2;
 
     // Stage 1

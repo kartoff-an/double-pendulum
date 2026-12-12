@@ -25,7 +25,7 @@ $$
 
 - Nonlinear Coriolis / centrifugal vector
 
-$$N(\theta, \dot\theta) = \binom{m_2L_1L_2\sin\Delta\dot\theta_2^2}{-m_2L_1L_2\sin\Delta\dot\theta_1}$$
+$$N(\theta, \dot\theta) = \binom{m_2L_1L_2\sin\Delta\dot\theta_2^2}{-m_2L_1L_2\sin\Delta\dot\theta_1^2}$$
 
 - Gravity vector
 

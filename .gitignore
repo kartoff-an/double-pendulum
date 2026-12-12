@@ -5,4 +5,4 @@ out
 .idea
 .vs
 assets
-/main.exe
+*.exe

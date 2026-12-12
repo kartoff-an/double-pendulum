@@ -1,12 +1,15 @@
 #include <SFML/Graphics.hpp>
 #include <cmath>
+#include <cstddef>
 #include <deque>
-#include <iostream>
 #include "Pendulum.hpp"
 #include "constants.hpp"
 
-#define PI 3.1415926535897932384626433
-#define WORLD_SCALE 250.f
+namespace
+{
+    constexpr double PI = 3.1415926535897932384626433;
+    constexpr float WORLD_SCALE = 250.f;
+}
 
 sf::Vector2f toScreen(sf::Vector2f windowCenter, sf::Vector2f pos)
 {
@@ -19,15 +22,15 @@ int main()
     double L1 = 0.5, L2 = 0.5;
     double c1 = 0, c2 = 0;
     double theta1 = PI / 2, theta2 = PI;
-    
+
     DoublePendulum pendulum(m1, m2, L1, L2, theta1, theta2, c1, c2);
 
     sf::ContextSettings settings;
     settings.antiAliasingLevel = 8;
 
     auto window = sf::RenderWindow(
-        sf::VideoMode({1920u, 1080u}), 
-        "Double Pendulum Animation", 
+        sf::VideoMode({1920u, 1080u}),
+        "Double Pendulum Animation",
         sf::Style::Default,
         sf::State::Windowed,
         settings
@@ -41,8 +44,9 @@ int main()
     const float rod_thickness = 6.f;
 
     sf::Clock clock;
-    double accumulator = 0.0f;
-    const double dt = 0.001f;
+    double accumulator = 0.0;
+    constexpr double dt = 0.001;
+    constexpr std::size_t maxSubstepsPerFrame = 100;
 
     sf::CircleShape pivot(10.f);
     pivot.setPointCount(50);
@@ -86,12 +90,19 @@ int main()
         double elapsed = clock.restart().asSeconds();
         accumulator += elapsed;
 
-        while (accumulator >= dt)
+        std::size_t substeps = 0;
+        while (accumulator >= dt && substeps < maxSubstepsPerFrame)
         {
             pendulum.step(dt);
             accumulator -= dt;
+            ++substeps;
         }
-        
+
+        if (accumulator >= dt)
+        {
+            accumulator = std::fmod(accumulator, dt);
+        }
+
         auto [x1, y1] = pendulum.getBob1Position();
         auto [x2, y2] = pendulum.getBob2Position();
 
